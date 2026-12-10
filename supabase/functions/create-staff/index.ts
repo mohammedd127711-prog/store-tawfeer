@@ -88,11 +88,21 @@ Deno.serve(async (req) => {
   const phone = String(body.phone ?? "").trim();
   const email = String(body.email ?? "").trim().toLowerCase();
   const password = String(body.password ?? "");
+  const username = String(body.username ?? "").trim().replace(/\s+/g, " ");
   const role = String(body.role ?? "employee");
   const requestedPermissions = body.permissions;
 
-  if (!fullName || !email || !password) {
-    return respond({ error: "Name, email and password are required" }, 400);
+  if (!fullName || !email || !password || !username) {
+    return respond({
+      error: "Name, username, email and password are required",
+    }, 400);
+  }
+
+  if (username.length < 3 || username.length > 30 ||
+      !/^[\p{L}\p{N} -]+$/u.test(username)) {
+    return respond({
+      error: "Username must be 3 to 30 characters",
+    }, 400);
   }
 
   if (password.length < 8) {
@@ -112,16 +122,33 @@ Deno.serve(async (req) => {
     return respond({ error: "Invalid permissions" }, 400);
   }
 
+  const { data: existingUsername, error: usernameError } =
+    await adminClient
+      .from("staff_profiles")
+      .select("id")
+      .ilike("username", username)
+      .maybeSingle();
+
+  if (usernameError) {
+    return respond({ error: "Could not verify username" }, 500);
+  }
+
+  if (existingUsername) {
+    return respond({ error: "Username is already in use" }, 409);
+  }
+
   const { data: createdUser, error: createError } =
     await adminClient.auth.admin.createUser({
       email,
       password,
       email_confirm: true,
-      user_metadata: { full_name: fullName },
+      user_metadata: { full_name: fullName, username },
     });
 
   if (createError || !createdUser.user) {
-    return respond({ error: createError?.message ?? "Could not create user" }, 400);
+    return respond({
+      error: createError?.message ?? "Could not create user",
+    }, 400);
   }
 
   const userId = createdUser.user.id;
@@ -132,6 +159,7 @@ Deno.serve(async (req) => {
       id: userId,
       user_id: userId,
       full_name: fullName,
+      username,
       phone: phone || null,
       role,
       is_active: true,
@@ -142,7 +170,11 @@ Deno.serve(async (req) => {
 
   if (profileError || !profile) {
     await adminClient.auth.admin.deleteUser(userId);
-    return respond({ error: "Could not create staff profile" }, 500);
+    return respond({
+      error: profileError?.code === "23505"
+        ? "Username is already in use"
+        : "Could not create staff profile",
+    }, 500);
   }
 
   const permissionRows = permissions.map((permission) => ({
