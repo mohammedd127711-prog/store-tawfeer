@@ -794,7 +794,7 @@ function TrackPage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
-  async function track(e) {
+   async function track(e) {
     e.preventDefault();
     setErr('');
     setResult(null);
@@ -803,14 +803,26 @@ function TrackPage() {
     if (!supabaseConfigured) { setErr('تعذر الاتصال بقاعدة البيانات.'); return; }
     setBusy(true);
     try {
-      const { data, error } = await supabase.functions.invoke('track-order', {
-        body: { order_number: number.trim(), phone: phone.trim() }
+      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/track-order`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+        },
+        body: JSON.stringify({ order_number: number.trim(), phone: phone.trim() }),
       });
-      if (error) throw error;
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.message || data?.error || `HTTP ${res.status}`);
+      }
+
       const order = data?.order ?? data?.data?.order ?? null;
       if (!data || data.error || !order) {
         throw new Error(data?.message || data?.error || 'لم يتم العثور على الطلب. تحقق من رقم الطلب ورقم الهاتف.');
       }
+
       setResult(order);
       setItems(Array.isArray(data.items) ? data.items : (Array.isArray(data.data?.items) ? data.data.items : []));
       const entries = Array.isArray(data.history) ? data.history : (Array.isArray(data.data?.history) ? data.data.history : []);
@@ -821,6 +833,8 @@ function TrackPage() {
       setBusy(false);
     }
   }
+ 
+  
 
   const statusText = s => statusLabels[s] || s || 'تحديث حالة';
   const currentStageIndex = result
