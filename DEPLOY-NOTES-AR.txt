@@ -1,0 +1,25 @@
+ملاحظات قبل النشر
+
+1) إعداد متغيرات البيئة في منصة النشر:
+   VITE_SUPABASE_URL
+   VITE_SUPABASE_ANON_KEY
+
+2) لا ترفع service_role أو أي مفتاح سري إلى الواجهة.
+
+3) يجب التأكد من وجود Edge Functions التالية في Supabase:
+   - create-order
+   - track-order
+   - create-staff
+   - username-login (مطلوبة لتسجيل الدخول باسم المستخدم في هذه الواجهة)
+
+4) الواجهة لا تنشئ أو تعدل جداول قاعدة البيانات. يجب أن تكون الجداول والسياسات والدوال موجودة ومتوافقة.
+
+5) خريطة تحديد الموقع تعتمد على تحميل Leaflet وخرائط OpenStreetMap عبر الإنترنت.
+
+6) نفّذ npm install ثم npm run build قبل النشر. ارفع مجلد dist الناتج إلى Netlify أو Cloudflare Pages.
+
+7) وظائف Edge Functions الأربع (create-order وtrack-order وcreate-staff وusername-login) منشورة مسبقاً في مشروع Supabase الحالي. لا يلزم إعادة إنشائها ما دامت النسخ المنشورة هي المعتمدة. تم تضمين مصدر create-order هنا كمرجع فقط:
+   supabase/functions/create-order/index.ts
+   عند تحديث الدالة المنشورة، انشر هذا المصدر من خلال Supabase CLI. تستخدم الدالة متغيرات الخادم التي يوفرها Supabase، ولا تضع service_role في ملف .env الخاص بالواجهة أو في ملفات الموقع العامة.
+
+8) نموذج الطلب يرسل latitude و longitude و location_url ضمن customer، ودالة create-order تمررها إلى create_store_order. اختبر حفظ الإحداثيات بطلب تجريبي بعد مراجعة دالة create_store_order المنشورة، ولا تنفذ أي ترقية SQL إضافية على قاعدة البيانات الحالية.
