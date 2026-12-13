@@ -180,7 +180,8 @@ function MapPicker({ value, onChange }) {
 }
 
 export default function App() {
-  const [page, setPage] = useState('home');
+  
+  const [page, setPage] = useState(() => (window.location.hash === '#admin' ? 'admin' : 'home'));
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [settings, setSettings] = useState({ store_name: 'متجر التوفير', currency: 'YER' });
@@ -196,8 +197,16 @@ export default function App() {
   const [message, setMessage] = useState('');
   const [mobileMenu, setMobileMenu] = useState(false);
   const [session, setSession] = useState(null);
-
+  
+  
   useEffect(() => { localStorage.setItem('tw_cart', JSON.stringify(cart)); }, [cart]);
+useEffect(() => {
+  const syncHash = () => {
+    if (window.location.hash === '#admin') setPage('admin');
+  };
+  window.addEventListener('hashchange', syncHash);
+  return () => window.removeEventListener('hashchange', syncHash);
+}, []);
 
   useEffect(() => {
     const storeTitle = settings?.store_name || 'متجر التوفير';
@@ -689,14 +698,25 @@ function Checkout({ cart, subtotal, settings, areas, onBack, onDone }) {
       location: location ? { latitude: location.lat, longitude: location.lng, location_url: location.url } : null
     };
 
-    const { data, error } = await supabase.functions.invoke('create-order', { body });
-    setBusy(false);
+          const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/create-order`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+        },
+        body: JSON.stringify(body),
+      });
 
-    if (error || !data?.success) {
-      if (waWindow) waWindow.close();
-      setErr(data?.message || error?.message || 'تعذر إرسال الطلب.');
-      return;
-    }
+      const data = await res.json().catch(() => ({}));
+      setBusy(false);
+
+      if (!res.ok || !data?.success) {
+        if (waWindow) waWindow.close();
+        setErr(data?.message || data?.error || 'تعذر إرسال الطلب.');
+        return;
+      }
+
 
     const orderNo = data.order_number || data.order?.order_number || data.order_id || '';
     if (wa) {
@@ -969,30 +989,40 @@ function Admin({ session, onBack, onRefresh }) {
     }
   }, []);
 
-  async function loginNow(e) {
+    async function loginNow(e) {
     e.preventDefault();
     setBusy(true);
     setNotice('');
     try {
-      const { data, error } = await supabase.functions.invoke('username-login', {
-        body: { username: login.username.trim(), password: login.password }
+      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/username-login`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+        },
+        body: JSON.stringify({ username: login.username.trim(), password: login.password }),
       });
+
+      const data = await res.json().catch(() => ({}));
       const sess = data?.session || data;
-      if (error || !sess?.access_token || !sess?.refresh_token) {
-        throw new Error(data?.message || error?.message || 'تعذر تسجيل الدخول. تأكد من اسم المستخدم وكلمة المرور.');
+      if (!res.ok || !sess?.access_token || !sess?.refresh_token) {
+        throw new Error(data?.message || data?.error || 'تعذر تسجيل الدخول. تأكد من اسم المستخدم وكلمة المرور.');
       }
+
       const { data: authData, error: setError } = await supabase.auth.setSession({
         access_token: sess.access_token,
-        refresh_token: sess.refresh_token
+        refresh_token: sess.refresh_token,
       });
       if (setError) throw setError;
       setCurrentSession(authData.session);
-    } catch (e) {
-      setNotice(e.message || 'تعذر تسجيل الدخول');
+    } catch (err) {
+      setNotice(err.message || 'تعذر تسجيل الدخول');
     } finally {
       setBusy(false);
     }
   }
+
 
   async function logout() {
     await supabase.auth.signOut();
@@ -1253,22 +1283,32 @@ function Admin({ session, onBack, onRefresh }) {
     if (!primary) { setNotice('إضافة الموظفين متاحة للمسؤول الأساسي فقط.'); return; }
     setBusy(true);
     setNotice('');
-    const { data, error } = await supabase.functions.invoke('create-staff', {
-      body: {
-        full_name: staffForm.full_name.trim(),
-        username: staffForm.username.trim(),
-        email: staffForm.email.trim(),
-        password: staffForm.password,
-        phone: staffForm.phone.trim() || undefined,
-        role: staffForm.role,
-        permissions: Array.isArray(staffForm.permissions) ? staffForm.permissions : []
+          const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/create-staff`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+        },
+        body: JSON.stringify({
+          full_name: staffForm.full_name.trim(),
+          username: staffForm.username.trim(),
+          email: staffForm.email.trim(),
+          password: staffForm.password,
+          phone: staffForm.phone.trim() || undefined,
+          role: staffForm.role,
+          permissions: Array.isArray(staffForm.permissions) ? staffForm.permissions : [],
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      setBusy(false);
+
+      if (!res.ok || !data?.success) {
+        setNotice(data?.error || data?.message || 'تعذر إنشاء حساب الموظف.');
+        return;
       }
-    });
-    setBusy(false);
-    if (error || !data?.success) {
-      setNotice(data?.error || data?.message || error?.message || 'تعذر إنشاء حساب الموظف.');
-      return;
-    }
+
     setNotice('تم إنشاء حساب الموظف بنجاح.');
     setStaffForm({ username: '', email: '', password: '', full_name: '', phone: '', role: 'employee', permissions: [] });
     load();
