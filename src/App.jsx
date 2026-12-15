@@ -829,30 +829,24 @@ function Checkout({ cart, subtotal, settings, areas, coupons = [], money, onBack
       const itemLines = cart.map(x => `- ${x.name} × ${x.qty} = ${money((x.sale_price ?? x.price) * x.qty)}`).join('\n');
 
 ');
-      const values = {
-        order_number: orderNo,
-        customer_name: form.customer_name,
-        customer_phone: form.customer_phone,
-        governorate: form.governorate,
-        city: form.city,
-        area: form.area,
-        address: `${form.governorate} - ${form.city} - ${form.area} - ${form.address}`,
-        items: itemLines,
-        subtotal: money(subtotal),
-        delivery_fee: money(fee),
-        total: money(data.total_amount ?? totalAfterDiscount),
-        location_url: location?.url || 'لم يحدد العميل موقع الخريطة'
-      };
-      let msg = settings.whatsapp_order_template || 'طلب جديد رقم {order_number}
-الاسم: {customer_name}
-الهاتف: {customer_phone}
-المنتجات:
-{items}
-العنوان: {governorate} - {city} - {area} - {address}
-الموقع: {location_url}
-المجموع: {subtotal}
-التوصيل: {delivery_fee}
-الإجمالي: {total}';
+             const values = {
+          order_number: orderNo,
+          customer_name: form.customer_name,
+          customer_phone: form.customer_phone,
+          governorate: form.governorate,
+          city: form.city,
+          area: form.area,
+          address: `${form.governorate} - ${form.city} - ${form.area} - ${form.address}`,
+          items: itemLines,
+          subtotal: money(subtotal),
+          delivery_fee: money(fee),
+          total: money(data.total_amount ?? totalAfterDiscount),
+          location_url: location?.url || 'لم يحدد العميل موقع الخريطة'
+        };
+        let msg = settings.whatsapp_order_template || `طلب جديد رقم {order_number}\nالاسم: {customer_name}\nالهاتف: {customer_phone}\nالمنتجات:\n{items}\nالعنوان: {governorate} - {city} - {area} - {address}\nالموقع: {location_url}\nالمجموع: {subtotal}\nالتوصيل: {delivery_fee}\nالإجمالي: {total}`;
+
+        
+   
       msg = msg.replace(/\{(order_number|customer_name|customer_phone|governorate|city|area|address|items|subtotal|delivery_fee|total|location_url)\}/g, (_, key) => values[key] ?? '');
       const url = `https://wa.me/${wa}?text=${encodeURIComponent(msg)}`;
       if (waWindow) waWindow.location.href = url;
