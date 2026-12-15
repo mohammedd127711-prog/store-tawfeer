@@ -828,7 +828,6 @@ function Checkout({ cart, subtotal, settings, areas, coupons = [], money, onBack
     if (wa) {
       const itemLines = cart.map(x => `- ${x.name} × ${x.qty} = ${money((x.sale_price ?? x.price) * x.qty)}`).join('\n');
 
-');
              const values = {
           order_number: orderNo,
           customer_name: form.customer_name,
