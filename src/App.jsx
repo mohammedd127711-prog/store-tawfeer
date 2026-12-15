@@ -826,7 +826,8 @@ function Checkout({ cart, subtotal, settings, areas, coupons = [], money, onBack
 
     const orderNo = data.order_number || data.order?.order_number || data.order_id || '';
     if (wa) {
-      const itemLines = cart.map(x => `- ${x.name} × ${x.qty} = ${money((x.sale_price ?? x.price) * x.qty)}`).join('
+      const itemLines = cart.map(x => `- ${x.name} × ${x.qty} = ${money((x.sale_price ?? x.price) * x.qty)}`).join('\n');
+
 ');
       const values = {
         order_number: orderNo,
