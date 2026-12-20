@@ -188,7 +188,35 @@ function isAdminPath() {
   const relativePath = pathname.startsWith(base) ? pathname.slice(base.length) : pathname.replace(/^\/+/, '');
   return relativePath.replace(/^\/+|\/+$/g, '').toLowerCase() === 'admin';
 }
+class AdminErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
 
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  componentDidCatch(error, info) {
+    console.error('Admin render error:', error, info);
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div dir="rtl" style={{ padding: 24, color: '#b00020', background: '#fff' }}>
+          <h2>خطأ في لوحة الإدارة</h2>
+          <pre style={{ whiteSpace: 'pre-wrap' }}>
+            {this.state.error.message}
+          </pre>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
 export default function App() {
   const [isAdminRoute, setIsAdminRoute] = useState(() => isAdminPath() || ['#admin', '#/admin'].includes(window.location.hash.toLowerCase()));
   const [page, setPage] = useState(() =>
