@@ -394,7 +394,13 @@ export default function App() {
   if (isAdminRoute) {
     return (
       <div className={`app-shell ${themeClass} admin-standalone`} style={themeBackground}>
-        <Admin session={session} onBack={() => go('home')} onRefresh={loadStore} />
+        <AdminErrorBoundary>
+  <Admin
+    session={session}
+    onBack={() => go('home')}
+    onRefresh={loadStore}
+  />
+</AdminErrorBoundary>
       </div>
     );
   }
