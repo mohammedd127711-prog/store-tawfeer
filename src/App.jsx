@@ -1441,13 +1441,46 @@ function Admin({ session, onBack, onRefresh }) {
   }
 
   async function applyTheme(theme) {
-    if (!primary && !allowed('manage_settings')) return;
-    const { error } = await supabase.from('store_themes').update({ is_active: false }).neq('theme_key', theme.theme_key);
-    const { error: err } = await supabase.from('store_themes').update({ is_active: true }).eq('theme_key', theme.theme_key);
-    setNotice(err?.message || error?.message || 'تم تطبيق التصميم.');
-    load();
-    onRefresh();
+  if (!primary && !allowed('manage_settings')) return;
+
+  const dbThemeKey =
+    theme.db_theme_key || THEME_DB_KEYS[theme.theme_key];
+
+  if (!dbThemeKey) {
+    setNotice('تعذر تحديد مفتاح التصميم.');
+    return;
   }
+
+  const { error: deactivateError } = await supabase
+    .from('store_themes')
+    .update({ is_active: false })
+    .neq('theme_key', dbThemeKey);
+
+  if (deactivateError) {
+    setNotice('تعذر إيقاف التصميم السابق: ' + deactivateError.message);
+    return;
+  }
+
+  const { data, error } = await supabase
+    .from('store_themes')
+    .update({ is_active: true })
+    .eq('theme_key', dbThemeKey)
+    .select('theme_key')
+    .maybeSingle();
+
+  if (error || !data) {
+    setNotice(
+      error?.message || 'لم يتم العثور على التصميم في قاعدة البيانات.'
+    );
+    return;
+  }
+
+  setActiveTheme(theme.theme_key);
+  setNotice('تم تطبيق التصميم بنجاح.');
+
+  await load();
+  await onRefresh();
+}
 
   async function saveBackground(e) {
     e.preventDefault();
