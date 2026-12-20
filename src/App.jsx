@@ -1483,16 +1483,40 @@ function Admin({ session, onBack, onRefresh }) {
 }
 
   async function saveBackground(e) {
-    e.preventDefault();
-    const theme = themes.find(t => t.is_active) || themes[0];
-    if (!theme) return;
-    const { error } = await supabase.from('store_themes').update({
+  e.preventDefault();
+
+  const theme = themes.find(t => t.is_active);
+
+  if (!theme) {
+    setNotice('لا يوجد تصميم نشط لتعديل خلفيته.');
+    return;
+  }
+
+  const dbThemeKey =
+    theme.db_theme_key || THEME_DB_KEYS[theme.theme_key];
+
+  const { data, error } = await supabase
+    .from('store_themes')
+    .update({
       background_type: theme.background_type || 'color',
       background_value: theme.background_value || '#f7f8f5'
-    }).eq('theme_key', theme.theme_key);
-    setNotice(error?.message || 'تم حفظ الخلفية.');
-    load();
+    })
+    .eq('theme_key', dbThemeKey)
+    .select('theme_key')
+    .maybeSingle();
+
+  if (error || !data) {
+    setNotice(
+      error?.message || 'لم يتم العثور على التصميم المطلوب.'
+    );
+    return;
   }
+
+  setNotice('تم حفظ خلفية التصميم بنجاح.');
+
+  await load();
+  await onRefresh();
+}
 
   if (!supabaseConfigured) {
     return (
