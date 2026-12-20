@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /store-tawfeer/
+Disallow: /store-tawfeer/admin
+
+Sitemap: https://mohammedd127711-prog.github.io/store-tawfeer/sitemap.xml
