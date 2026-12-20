@@ -69,6 +69,21 @@ const themeDefaults = [
   { theme_key: 'offers', name: 'عروض التوفير', description: 'تصميم حيوي يبرز التخفيضات والعروض', settings: { layout: 'offers', accent: '#d97724' } },
   { theme_key: 'experience', name: 'تجربة التسوق', description: 'واجهة خضراء داكنة تركز على تجربة التسوق', settings: { layout: 'experience', accent: '#1a5c49' } }
 ];
+const THEME_DB_KEYS = {
+  official: 'theme_1',
+  luxury: 'theme_2',
+  minimal: 'theme_3',
+  offers: 'theme_4',
+  experience: 'theme_5'
+};
+
+const THEME_UI_KEYS = {
+  theme_1: 'official',
+  theme_2: 'luxury',
+  theme_3: 'minimal',
+  theme_4: 'offers',
+  theme_5: 'experience'
+};
 
 function Notice({ msg, type = 'info' }) {
   return msg ? <div className={`notice ${type}`}><AlertCircle size={17} /><span>{msg}</span></div> : null;
