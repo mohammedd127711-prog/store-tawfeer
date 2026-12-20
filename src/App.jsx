@@ -1935,7 +1935,7 @@ function Admin({ session, onBack, onRefresh }) {
   );
 }
 
-function OrdersTable({ orders, updateStatus }) {
+function OrdersTable({ orders, updateStatus, money }) {
   return (
     <div className="table-wrap">
       <table>
