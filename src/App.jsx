@@ -337,11 +337,43 @@ export default function App() {
     if (!c.error) setCategories(c.data || []);
     if (!s.error && s.data) setSettings(s.data);
     if (!a.error) setAreas(a.data || []);
-    if (!t.error && t.data?.length) {
-      setThemes(t.data);
-      const current = t.data.find(x => x.is_active);
-      if (current) setActiveTheme(current.theme_key);
-    }
+    if (!t.error && t.data) {
+  const savedThemes = t.data.map(record => {
+    const uiKey = THEME_UI_KEYS[record.theme_key];
+    const defaultTheme = themeDefaults.find(
+      item => item.theme_key === uiKey
+    );
+
+    return defaultTheme
+      ? {
+          ...defaultTheme,
+          ...record,
+          theme_key: uiKey,
+          db_theme_key: record.theme_key
+        }
+      : record;
+  });
+
+  const mergedThemes = themeDefaults.map(defaultTheme => {
+    const saved = savedThemes.find(
+      item => item.theme_key === defaultTheme.theme_key
+    );
+
+    return saved || {
+      ...defaultTheme,
+      db_theme_key: THEME_DB_KEYS[defaultTheme.theme_key],
+      is_active: false
+    };
+  });
+
+  setThemes(mergedThemes);
+
+  const current = mergedThemes.find(item => item.is_active);
+
+  if (current) {
+    setActiveTheme(current.theme_key);
+  }
+}
     if (!cp.error) setCoupons(cp.data || []);
     setLoading(false);
   }
