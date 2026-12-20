@@ -1521,7 +1521,7 @@ function Admin({ session, onBack, onRefresh }) {
 
                 <div className="panel">
                   <h3>أحدث الطلبات</h3>
-                  <OrdersTable orders={orders.slice(0, 8)} updateStatus={updateStatus} />
+                  <OrdersTable orders={orders.slice(0, 8)} updateStatus={updateStatus} money={money} />
                 </div>
               </>
             )}
