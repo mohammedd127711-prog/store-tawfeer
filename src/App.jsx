@@ -2311,7 +2311,7 @@ if (heroImageFile) {
                       ))}
                       {primary && (
                         
-{primary && (
+
   <>
     <label>شعار المتجر (حد أقصى 5 ميجابايت — صور فقط)
       <input
