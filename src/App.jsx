@@ -1974,53 +1974,195 @@ function Admin({ session, onBack, onRefresh }) {
               </div>
             )}
 
-            {tab === 'settings' && (
-              <div className="panel">
-                {settings ? (
-                  <form onSubmit={saveSettings}>
-                    <h3>إعدادات المتجر</h3>
-                    <div className="form-grid">
-                      {[
-                        ['store_name', 'اسم المتجر'],
-                        ['phone', 'رقم الهاتف'],
-                        ['whatsapp_number', 'رقم واتساب الدولي بدون +'],
-                        ['store_address', 'عنوان المتجر'],
-                        ['contact_email', 'البريد الإلكتروني'],
-                        ['instagram_url', 'رابط إنستغرام'],
-                        ['facebook_url', 'رابط فيسبوك']
-                      ].map(([k, l]) => (
-                        <label key={k}>{l}<input value={settings[k] || ''} onChange={e => setSettings({ ...settings, [k]: e.target.value })} /></label>
-                      ))}
-                      {primary && (
-                        <label>شعار المتجر (حد أقصى 5 ميجابايت — صور فقط)
-                          <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={e => setLogoFile(e.target.files?.[0] || null)} />
-                        </label>
-                      )}
-                    </div>
-                    <label>نبذة من نحن<textarea value={settings.about_text || ''} onChange={e => setSettings({ ...settings, about_text: e.target.value })} /></label>
-                    <label>رسالة صفحة اتصل بنا<textarea value={settings.contact_message || ''} onChange={e => setSettings({ ...settings, contact_message: e.target.value })} /></label>
-                    <label>قالب رسالة تأكيد واتساب (المتغيرات: {'{order_number}'} و{'{customer_name}'} و{'{customer_phone}'} و{'{items}'} و{'{address}'} و{'{location_url}'} و{'{subtotal}'} و{'{delivery_fee}'} و{'{total}'})<textarea value={settings.whatsapp_order_template || ''} onChange={e => setSettings({ ...settings, whatsapp_order_template: e.target.value })} /></label>
-                    <label>حد التنبيه الافتراضي للمخزون<input type="number" min="0" value={settings.default_low_stock_threshold ?? 5} onChange={e => setSettings({ ...settings, default_low_stock_threshold: e.target.value })} /></label>
-                    <label>سياسة التوصيل<textarea value={settings.delivery_policy || ''} onChange={e => setSettings({ ...settings, delivery_policy: e.target.value })} /></label>
-                    <label>سياسة الاستبدال والاسترجاع<textarea value={settings.return_policy || ''} onChange={e => setSettings({ ...settings, return_policy: e.target.value })} /></label>
-                    {primary && <label className="settings-toggle-label"><input type="checkbox" checked={settings.show_offers !== false} onChange={e => setSettings({ ...settings, show_offers: e.target.checked })} /> إظهار قسم العروض في واجهة المتجر</label>}
-                    <button className="primary-btn" disabled={busy}>حفظ الإعدادات</button>
-                  </form>
-                  {primary && <div className="theme-background settings-background-editor">
-                    <h3>خلفية المتجر (المسؤول الأساسي فقط)</h3>
-                    <form onSubmit={saveBackground}>
-                      <label>نوع الخلفية
-                        <select value={themes.find(t => t.is_active)?.background_type || 'color'} onChange={e => setThemes(old => old.map(t => t.is_active ? { ...t, background_type: e.target.value } : t))}>
-                          <option value="color">لون</option><option value="image">رابط صورة</option>
-                        </select>
-                      </label>
-                      <label>قيمة الخلفية<input value={themes.find(t => t.is_active)?.background_value || '#f7f8f5'} onChange={e => setThemes(old => old.map(t => t.is_active ? { ...t, background_value: e.target.value } : t))} /></label>
-                      <button className="primary-btn" disabled={busy}>حفظ الخلفية</button>
-                    </form>
-                  </div>}
-                ) : <p>جارٍ تحميل الإعدادات...</p>}
-              </div>
-            )}
+          
+{tab === 'settings' && (
+  <div className="panel">
+    {settings ? (
+      <>
+        <form onSubmit={saveSettings}>
+          <h3>إعدادات المتجر</h3>
+
+          <div className="form-grid">
+            {[
+              ['store_name', 'اسم المتجر'],
+              ['phone', 'رقم الهاتف'],
+              ['whatsapp_number', 'رقم واتساب الدولي بدون +'],
+              ['store_address', 'عنوان المتجر'],
+              ['contact_email', 'البريد الإلكتروني'],
+              ['instagram_url', 'رابط إنستغرام'],
+              ['facebook_url', 'رابط فيسبوك']
+            ].map(([k, l]) => (
+              <label key={k}>
+                {l}
+                <input
+                  value={settings[k] || ''}
+                  onChange={e =>
+                    setSettings({ ...settings, [k]: e.target.value })
+                  }
+                />
+              </label>
+            ))}
+          </div>
+
+          {primary && (
+            <label className="settings-logo-label">
+              شعار المتجر
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                onChange={e =>
+                  setLogoFile(e.target.files?.[0] || null)
+                }
+              />
+            </label>
+          )}
+
+          <label>
+            نبذة من نحن
+            <textarea
+              value={settings.about_text || ''}
+              onChange={e =>
+                setSettings({ ...settings, about_text: e.target.value })
+              }
+            />
+          </label>
+
+          <label>
+            رسالة صفحة اتصل بنا
+            <textarea
+              value={settings.contact_message || ''}
+              onChange={e =>
+                setSettings({ ...settings, contact_message: e.target.value })
+              }
+            />
+          </label>
+
+          <label>
+            قالب رسالة تأكيد واتساب
+            <textarea
+              value={settings.whatsapp_order_template || ''}
+              onChange={e =>
+                setSettings({
+                  ...settings,
+                  whatsapp_order_template: e.target.value
+                })
+              }
+            />
+          </label>
+
+          <label>
+            حد التنبيه الافتراضي للمخزون
+            <input
+              type="number"
+              min="0"
+              value={settings.default_low_stock_threshold ?? 5}
+              onChange={e =>
+                setSettings({
+                  ...settings,
+                  default_low_stock_threshold: e.target.value
+                })
+              }
+            />
+          </label>
+
+          <label>
+            سياسة التوصيل
+            <textarea
+              value={settings.delivery_policy || ''}
+              onChange={e =>
+                setSettings({ ...settings, delivery_policy: e.target.value })
+              }
+            />
+          </label>
+
+          <label>
+            سياسة الاستبدال والاسترجاع
+            <textarea
+              value={settings.return_policy || ''}
+              onChange={e =>
+                setSettings({ ...settings, return_policy: e.target.value })
+              }
+            />
+          </label>
+
+          {primary && (
+            <label className="settings-toggle-label">
+              <input
+                type="checkbox"
+                checked={settings.show_offers !== false}
+                onChange={e =>
+                  setSettings({
+                    ...settings,
+                    show_offers: e.target.checked
+                  })
+                }
+              />
+              إظهار العروض في واجهة المتجر
+            </label>
+          )}
+
+          <button className="primary-btn" disabled={busy}>
+            حفظ الإعدادات
+          </button>
+        </form>
+
+        {primary && (
+          <div className="theme-background settings-background-editor">
+            <h3>خلفية المتجر (المسؤول الأساسي فقط)</h3>
+
+            <form onSubmit={saveBackground}>
+              <label>
+                نوع الخلفية
+                <select
+                  value={
+                    themes.find(t => t.is_active)?.background_type || 'color'
+                  }
+                  onChange={e =>
+                    setThemes(old =>
+                      old.map(t =>
+                        t.is_active
+                          ? { ...t, background_type: e.target.value }
+                          : t
+                      )
+                    )
+                  }
+                >
+                  <option value="color">لون</option>
+                  <option value="image">رابط صورة</option>
+                </select>
+              </label>
+
+              <label>
+                قيمة الخلفية
+                <input
+                  value={
+                    themes.find(t => t.is_active)?.background_value || '#f7f8f5'
+                  }
+                  onChange={e =>
+                    setThemes(old =>
+                      old.map(t =>
+                        t.is_active
+                          ? { ...t, background_value: e.target.value }
+                          : t
+                      )
+                    )
+                  }
+                />
+              </label>
+
+              <button className="primary-btn" disabled={busy}>
+                حفظ الخلفية
+              </button>
+            </form>
+          </div>
+        )}
+      </>
+    ) : (
+      <p>جارٍ تحميل الإعدادات...</p>
+    )}
+  </div>
+)}
+
 
             {permissionEditor && (
               <div className="permission-modal-backdrop" role="presentation" onClick={e => { if (e.target === e.currentTarget && !permissionSaving) setPermissionEditor(null); }}>
