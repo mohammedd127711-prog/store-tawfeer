@@ -1050,7 +1050,7 @@ function Admin({ session, onBack, onRefresh }) {
   const [imageFiles, setImageFiles] = useState([]);
   const [logoFile, setLogoFile] = useState(null);
   const [backgroundFile, setBackgroundFile] = useState(null);
-
+  const [heroImageFile, setHeroImageFile] = useState(null);
   const currency = settings?.currency || 'YER';
   const money = n => formatMoney(n, currency);
 
@@ -1322,32 +1322,68 @@ function Admin({ session, onBack, onRefresh }) {
     setBusy(true);
     setNotice('');
     let logo_url = settings.logo_url || null;
+    let hero_image_url = settings.hero_image_url || null;
 
     if (logoFile) {
-      if (!primary) {
-        setBusy(false);
-        setNotice('رفع شعار المتجر متاح للمسؤول الأساسي فقط.');
-        return;
-      }
-      const checkErr = validateImageFile(logoFile, ALLOWED_STORE_ASSET_TYPES);
-      if (checkErr) {
-        setBusy(false);
-        setNotice(checkErr);
-        return;
-      }
-      const ext = (logoFile.name.split('.').pop() || 'png').toLowerCase();
-      const path = `logo-${crypto.randomUUID()}.${ext}`;
-      const { error: upErr } = await supabase.storage
-        .from('store-assets')
-        .upload(path, logoFile, { upsert: false, contentType: logoFile.type });
-      if (upErr) {
-        setBusy(false);
-        setNotice('تعذر رفع الشعار: ' + upErr.message);
-        return;
-      }
-      logo_url = supabase.storage.from('store-assets').getPublicUrl(path).data.publicUrl;
-    }
+  if (!primary) {
+    setBusy(false);
+    setNotice('رفع شعار المتجر متاح للمسؤول الأساسي فقط.');
+    return;
+  }
 
+  const checkErr = validateImageFile(logoFile, ALLOWED_STORE_ASSET_TYPES);
+  if (checkErr) {
+    setBusy(false);
+    setNotice(checkErr);
+    return;
+  }
+
+  const ext = (logoFile.name.split('.').pop() || 'png').toLowerCase();
+  const path = `logo-${crypto.randomUUID()}.${ext}`;
+
+  const { error: upErr } = await supabase.storage
+    .from('store-assets')
+    .upload(path, logoFile, { upsert: false, contentType: logoFile.type });
+
+  if (upErr) {
+    setBusy(false);
+    setNotice('تعذر رفع الشعار: ' + upErr.message);
+    return;
+  }
+
+  logo_url = supabase.storage.from('store-assets').getPublicUrl(path).data.publicUrl;
+}
+
+if (heroImageFile) {
+  if (!primary) {
+    setBusy(false);
+    setNotice('رفع صورة الواجهة الرئيسية متاح للمسؤول الأساسي فقط.');
+    return;
+  }
+
+  const checkErr = validateImageFile(heroImageFile, ALLOWED_STORE_ASSET_TYPES);
+  if (checkErr) {
+    setBusy(false);
+    setNotice(checkErr);
+    return;
+  }
+
+  const ext = (heroImageFile.name.split('.').pop() || 'jpg').toLowerCase();
+  const path = `hero-${crypto.randomUUID()}.${ext}`;
+
+  const { error: upErr } = await supabase.storage
+    .from('store-assets')
+    .upload(path, heroImageFile, { upsert: false, contentType: heroImageFile.type });
+
+  if (upErr) {
+    setBusy(false);
+    setNotice('تعذر رفع صورة الواجهة: ' + upErr.message);
+    return;
+  }
+
+  hero_image_url = supabase.storage.from('store-assets').getPublicUrl(path).data.publicUrl;
+
+}
     const { error } = await supabase.from('store_settings').update({
       store_name: settings.store_name,
       phone: settings.phone,
@@ -1362,12 +1398,14 @@ function Admin({ session, onBack, onRefresh }) {
       instagram_url: settings.instagram_url,
       facebook_url: settings.facebook_url,
       logo_url,
+      hero_image_url,
       default_low_stock_threshold: Number(settings.default_low_stock_threshold ?? 5),
       updated_at: new Date().toISOString()
     }).eq('id', settings.id);
 
     setBusy(false);
     setLogoFile(null);
+    setHeroImageFile(null);
     setNotice(error?.message || 'تم حفظ الإعدادات بنجاح.');
     load();
     onRefresh();
@@ -2272,9 +2310,27 @@ function Admin({ session, onBack, onRefresh }) {
                         <label key={k}>{l}<input value={settings[k] || ''} onChange={e => setSettings({ ...settings, [k]: e.target.value })} /></label>
                       ))}
                       {primary && (
-                        <label>شعار المتجر (حد أقصى 5 ميجابايت — صور فقط)
-                          <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={e => setLogoFile(e.target.files?.[0] || null)} />
-                        </label>
+                        
+{primary && (
+  <>
+    <label>شعار المتجر (حد أقصى 5 ميجابايت — صور فقط)
+      <input
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/svg+xml"
+        onChange={e => setLogoFile(e.target.files?.[0] || null)}
+      />
+    </label>
+
+    <label>صورة الخضار في الواجهة الرئيسية
+      <input
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        onChange={e => setHeroImageFile(e.target.files?.[0] || null)}
+      />
+    </label>
+  </>
+)}
+
                       )}
                     </div>
                     <label>نبذة من نحن<textarea value={settings.about_text || ''} onChange={e => setSettings({ ...settings, about_text: e.target.value })} /></label>
