@@ -1251,52 +1251,123 @@ async function loginNow(e) {
 
   const allowed = key => primary || permissions[key] === true;
 
-  async function saveProduct(e) {
-    e.preventDefault();
-    if (!allowed('manage_products')) { setNotice('⛔ لا تملك صلاحية إدارة المنتجات.'); return; }
-    if (!productForm.name.trim() || Number(productForm.price) < 0 || productForm.price === '') { setNotice('⚠️ أدخل اسم المنتج وسعرًا صحيحًا.'); return; }
-    if (productForm.sale_price !== '' && (Number(productForm.sale_price) <= 0 || Number(productForm.sale_price) >= Number(productForm.price))) { setNotice('⚠️ سعر التخفيض يجب أن يكون أكبر من صفر وأقل من السعر الأصلي.'); return; }
-    if (productForm.sale_starts_at && productForm.sale_ends_at && productForm.sale_ends_at < productForm.sale_starts_at) { setNotice('⚠️ تاريخ نهاية العرض يجب ألا يسبق تاريخ بدايته.'); return; }
-    setBusy(true); setNotice('⏳ جارٍ حفظ المنتج...');
-    try {
-      let images = Array.isArray(editing?.images) ? [...editing.images] : [];
-      if (!images.length && editing?.image_url) images = [editing.image_url];
-      for (const imageFile of imageFiles) {
-        const checkErr = validateImageFile(imageFile, ALLOWED_PRODUCT_TYPES);
-        if (checkErr) throw new Error(checkErr);
-        const ext = (imageFile.name.split('.').pop() || 'png').toLowerCase();
-        const path = `${crypto.randomUUID()}.${ext}`;
-        const { error: upErr } = await supabase.storage.from('product-images').upload(path, imageFile, { upsert: false, contentType: imageFile.type });
-        if (upErr) throw new Error(`فشل رفع صورة المنتج. تحقق من صلاحية الرفع في مخزن product-images. التفاصيل: ${upErr.message}`);
-        images.push(supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl);
-      }
-      const row = {
-        ...productForm,
-        sku: productForm.sku.trim() || null,
-        name: productForm.name.trim(),
-        price: Number(productForm.price),
-        sale_price: productForm.sale_price === '' ? null : Number(productForm.sale_price),
-        sale_starts_at: productForm.sale_price === '' ? null : (productForm.sale_starts_at || null),
-        sale_ends_at: productForm.sale_price === '' ? null : (productForm.sale_ends_at || null),
-        stock_quantity: Number(productForm.stock_quantity),
-        low_stock_threshold: Number(productForm.low_stock_threshold ?? 5),
-        category_id: productForm.category_id || null,
-        image_url: images[0] || editing?.image_url || null,
-        images
-      };
-      const result = editing?.kind === 'product'
-        ? await supabase.from('products').update(row).eq('id', editing.id)
-        : await supabase.from('products').insert(row);
-      if (result.error) throw result.error;
-      setNotice('✅ تم حفظ المنتج بنجاح.');
-      setEditing(null); setImageFiles([]);
-      setProductForm({ name: '', description: '', price: '', sale_price: '', sale_starts_at: '', sale_ends_at: '', stock_quantity: '0', low_stock_threshold: '5', category_id: '', sku: '', is_active: true, is_featured: false });
-      await load(); onRefresh();
-    } catch (error) {
-      console.error('Saving product failed:', error);
-      setNotice(`❌ تعذر حفظ المنتج: ${error?.message || 'حدث خطأ غير معروف'}`);
-    } finally { setBusy(false); }
+  
+async function saveProduct(e) {
+  e.preventDefault();
+
+  if (!allowed('manage_products')) {
+    setNotice('⛔ لا تملك صلاحية إدارة المنتجات.');
+    return;
   }
+
+  if (!productForm.name.trim() || Number(productForm.price) < 0 || productForm.price === '') {
+    setNotice('⚠️ أدخل اسم المنتج وسعرًا صحيحًا.');
+    return;
+  }
+
+  if (productForm.sale_price !== '' && (Number(productForm.sale_price) <= 0 || Number(productForm.sale_price) >= Number(productForm.price))) {
+    setNotice('⚠️ سعر التخفيض يجب أن يكون أكبر من صفر وأقل من السعر الأصلي.');
+    return;
+  }
+
+  if (productForm.sale_starts_at && productForm.sale_ends_at && productForm.sale_ends_at < productForm.sale_starts_at) {
+    setNotice('⚠️ تاريخ نهاية العرض يجب ألا يسبق تاريخ بدايته.');
+    return;
+  }
+
+  setBusy(true);
+  setNotice('⏳ جارٍ حفظ المنتج...');
+
+  try {
+    let images = Array.isArray(editing?.images) ? [...editing.images] : [];
+
+    if (!images.length && editing?.image_url) {
+      images = [editing.image_url];
+    }
+
+    const uploadedImages = [];
+
+    for (const imageFile of imageFiles) {
+      const checkErr = validateImageFile(imageFile, ALLOWED_PRODUCT_TYPES);
+      if (checkErr) throw new Error(checkErr);
+
+      const ext = (imageFile.name.split('.').pop() || 'png').toLowerCase();
+      const path = `${crypto.randomUUID()}.${ext}`;
+
+      const { error: upErr } = await supabase.storage
+        .from('product-images')
+        .upload(path, imageFile, {
+          upsert: false,
+          contentType: imageFile.type
+        });
+
+      if (upErr) {
+        throw new Error(`فشل رفع صورة المنتج. التفاصيل: ${upErr.message}`);
+      }
+
+      const imageUrl = supabase.storage
+        .from('product-images')
+        .getPublicUrl(path).data.publicUrl;
+
+      uploadedImages.push(imageUrl);
+    }
+
+    // اجعل الصور الجديدة في بداية القائمة
+    images = [...uploadedImages, ...images];
+
+    const row = {
+      ...productForm,
+      sku: productForm.sku.trim() || null,
+      name: productForm.name.trim(),
+      price: Number(productForm.price),
+      sale_price: productForm.sale_price === '' ? null : Number(productForm.sale_price),
+      sale_starts_at: productForm.sale_price === '' ? null : (productForm.sale_starts_at || null),
+      sale_ends_at: productForm.sale_price === '' ? null : (productForm.sale_ends_at || null),
+      stock_quantity: Number(productForm.stock_quantity),
+      low_stock_threshold: Number(productForm.low_stock_threshold ?? 5),
+      category_id: productForm.category_id || null,
+
+      // الصورة الجديدة تصبح الصورة الأساسية
+      image_url: uploadedImages[0] || images[0] || editing?.image_url || null,
+      images
+    };
+
+    const result = editing?.kind === 'product'
+      ? await supabase.from('products').update(row).eq('id', editing.id)
+      : await supabase.from('products').insert(row);
+
+    if (result.error) throw result.error;
+
+    setNotice('✅ تم حفظ المنتج بنجاح.');
+    setEditing(null);
+    setImageFiles([]);
+
+    setProductForm({
+      name: '',
+      description: '',
+      price: '',
+      sale_price: '',
+      sale_starts_at: '',
+      sale_ends_at: '',
+      stock_quantity: '0',
+      low_stock_threshold: '5',
+      category_id: '',
+      sku: '',
+      is_active: true,
+      is_featured: false
+    });
+
+    await load();
+    onRefresh();
+
+  } catch (error) {
+    console.error('Saving product failed:', error);
+    setNotice(`❌ تعذر حفظ المنتج: ${error?.message || 'حدث خطأ غير معروف'}`);
+  } finally {
+    setBusy(false);
+  }
+}
+
 
   function editProduct(p) {
     setEditing({ ...p, kind: 'product' });
