@@ -2331,7 +2331,7 @@ if (heroImageFile) {
   </>
 )}
 
-                      )}
+                      
                     </div>
                     <label>نبذة من نحن<textarea value={settings.about_text || ''} onChange={e => setSettings({ ...settings, about_text: e.target.value })} /></label>
                     <label>رسالة صفحة اتصل بنا<textarea value={settings.contact_message || ''} onChange={e => setSettings({ ...settings, contact_message: e.target.value })} /></label>
