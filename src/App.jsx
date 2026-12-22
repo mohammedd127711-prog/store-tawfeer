@@ -1078,30 +1078,64 @@ function Admin({ session, onBack, onRefresh }) {
     if (session) setCurrentSession(session);
   }, [session]);
 
-  async function loginNow(e) {
-    e.preventDefault();
-    setBusy(true);
-    setNotice('');
-    try {
-      const { data, error } = await supabase.functions.invoke('username-login', {
-        body: { username: login.username.trim(), password: login.password }
-      });
-      const sess = data?.session || data;
-      if (error || !sess?.access_token || !sess?.refresh_token) {
-        throw new Error(data?.message || error?.message || 'تعذر تسجيل الدخول. تأكد من اسم المستخدم وكلمة المرور.');
+  
+async function loginNow(e) {
+  e.preventDefault();
+  setBusy(true);
+  setNotice('');
+
+  try {
+    const { data, error } = await supabase.functions.invoke('username-login', {
+      body: {
+        username: login.username.trim(),
+        password: login.password
       }
-      const { data: authData, error: setError } = await supabase.auth.setSession({
+    });
+
+    if (error) {
+      if (error.context?.status === 429) {
+        throw new Error('تم تجاوز عدد محاولات الدخول. انتظر قليلًا ثم حاول مجددًا.');
+      }
+
+      let serverMessage = '';
+      try {
+        const response = error.context?.clone?.();
+        const result = response ? await response.json() : null;
+        serverMessage = result?.message || '';
+      } catch {}
+
+      throw new Error(
+        serverMessage ||
+        data?.message ||
+        'تعذر تسجيل الدخول. تحقق من اسم المستخدم وكلمة المرور.'
+      );
+    }
+
+    const sess = data?.session || data;
+
+    if (!sess?.access_token || !sess?.refresh_token) {
+      throw new Error(
+        data?.message || 'اسم المستخدم أو كلمة المرور غير صحيحة.'
+      );
+    }
+
+    const { data: authData, error: setError } =
+      await supabase.auth.setSession({
         access_token: sess.access_token,
         refresh_token: sess.refresh_token
       });
-      if (setError) throw setError;
-      setCurrentSession(authData.session);
-    } catch (e) {
-      setNotice(e.message || 'تعذر تسجيل الدخول');
-    } finally {
-      setBusy(false);
-    }
+
+    if (setError) throw setError;
+
+    setCurrentSession(authData.session);
+
+  } catch (e) {
+    setNotice(e.message || 'تعذر تسجيل الدخول.');
+  } finally {
+    setBusy(false);
   }
+}
+
 
   async function changeOwnPassword(e) {
     e.preventDefault();
