@@ -459,7 +459,11 @@ function StoreApp() {
             </div>
             <div className="hero-art">
               <div className="hero-circle" />
-              <img src={settings.hero_image_url || fallback} alt="منتجات متنوعة" />
+              <img
+  src={settings.hero_image_url || fallback}
+  alt="منتجات متنوعة"
+  style={{ visibility: loading ? 'hidden' : 'visible' }}
+/>
             </div>
           </section>
 
