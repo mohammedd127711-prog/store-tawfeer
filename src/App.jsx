@@ -654,11 +654,18 @@ function ProductGrid({ products, money = n => formatMoney(n, 'YER'), loading, fa
       is_approved: false
     });
     setReviewBusy(false);
-    if (error) {
-      console.error('Review submission failed:', error);
-      setReviewMessage('❌ تعذر إرسال التقييم. قد تحتاج قاعدة البيانات إلى تفعيل استقبال تقييمات العملاء أو مراجعة صلاحيات الجدول.');
-      return;
-    }
+    
+if (error) {
+  console.error('Review submission failed:', error);
+  setReviewMessage(
+    `❌ تعذر إرسال التقييم: ${error.message}` +
+    (error.details ? ` | التفاصيل: ${error.details}` : '') +
+    (error.hint ? ` | الحل المقترح: ${error.hint}` : '') +
+    (error.code ? ` | رمز الخطأ: ${error.code}` : '')
+  );
+  return;
+}
+
     setReviewForm({ customer_name: '', rating: 5, comment: '' });
     setReviewMessage('✅ وصل تقييمك، وسيظهر بعد مراجعته واعتماده.');
   }
