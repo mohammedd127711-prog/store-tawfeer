@@ -657,12 +657,7 @@ function ProductGrid({ products, money = n => formatMoney(n, 'YER'), loading, fa
     
 if (error) {
   console.error('Review submission failed:', error);
-  setReviewMessage(
-    `❌ تعذر إرسال التقييم: ${error.message}` +
-    (error.details ? ` | التفاصيل: ${error.details}` : '') +
-    (error.hint ? ` | الحل المقترح: ${error.hint}` : '') +
-    (error.code ? ` | رمز الخطأ: ${error.code}` : '')
-  );
+  setReviewMessage('❌ تعذر إرسال التقييم حاليًا. يرجى المحاولة لاحقًا.');
   return;
 }
 
