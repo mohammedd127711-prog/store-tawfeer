@@ -822,7 +822,7 @@ function Checkout({ cart, subtotal, settings, areas, money = n => formatMoney(n,
       };
       let msg = settings.whatsapp_order_template || 'طلب جديد رقم {order_number}\nالاسم: {customer_name}\nالهاتف: {customer_phone}\nالمنتجات:\n{items}\nالعنوان: {governorate} - {city} - {area} - {address}\nالموقع: {location_url}\nالمجموع: {subtotal}\nالتوصيل: {delivery_fee}\nالإجمالي: {total}';
       msg = msg.replace(/\{(order_number|customer_name|customer_phone|governorate|city|area|address|items|subtotal|delivery_fee|total|location_url)\}/g, (_, key) => values[key] ?? '');
-      const url = `https://wa.me/${wa}?text=${encodeURIComponent(msg)}`;
+      const url = `whatsapp://send?phone=${wa}&text=${encodeURIComponent(msg)}`;
       if (waWindow) waWindow.location.href = url;
       else window.location.href = url;
     }
