@@ -12,7 +12,7 @@ function formatMoney(n, currency = 'YER') {
   const unit = currency === 'SAR' ? 'ر.س' : currency === 'USD' ? '$' : 'ر.ي';
   return `${Number(n || 0).toLocaleString('ar-YE')} ${unit}`;
 }
-const fallback = 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=900';
+const fallback = '';
 const STORE_LOGO_PATH = `${import.meta.env.BASE_URL}store-logo.png`;
 const readStoredArray = key => { try { const value = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(value) ? value : []; } catch { return []; } };
 const readStoredTheme = () => { try { const value = JSON.parse(localStorage.getItem('tw_store_theme') || 'null'); return value && typeof value === 'object' ? value : null; } catch { return null; } };
@@ -287,8 +287,7 @@ function StoreApp() {
         : 'index,follow,max-image-preview:large,max-snippet:-1'
     );
   }, [page, settings]);
-
-  useEffect(() => { localStorage.setItem('tw_favs', JSON.stringify(favorites)); }, [favorites]);
+    useEffect     (() => { localStorage.setItem('tw_favs', JSON.stringify(favorites)); }, [favorites]);
 
   async function loadStore() {
     if (!supabaseConfigured) { setLoading(false); return; }
