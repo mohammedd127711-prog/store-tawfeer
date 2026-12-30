@@ -913,7 +913,25 @@ function TrackPage() {
       const { data, error } = await supabase.functions.invoke('track-order', {
         body: { order_number: number.trim(), phone: phone.trim() }
       });
-      if (error) throw error;
+      
+if (error) {
+  let serverMessage = '';
+
+  try {
+    const response = error.context;
+    if (response && typeof response.json === 'function') {
+      const body = await response.json();
+      serverMessage = body?.error || body?.message || '';
+    }
+  } catch (_) {}
+
+  if (serverMessage) {
+    throw new Error(serverMessage);
+  }
+
+  throw new Error('تعذر تنفيذ طلب التتبع حاليًا. حاول مرة أخرى.');
+}
+
       const order = data?.order ?? data?.data?.order ?? null;
       if (!data || data.error || !order) {
         throw new Error(data?.message || data?.error || 'لم يتم العثور على الطلب. تحقق من رقم الطلب ورقم الهاتف.');
